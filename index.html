@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d061a">
+  <title>AurumSwap — конвертер валют</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d061a;
+      --bg2: #160b2b;
+      --surface: rgba(28, 15, 48, .78);
+      --surface2: rgba(39, 22, 63, .8);
+      --text: #f7f2ff;
+      --muted: #a69bb7;
+      --border: rgba(176, 38, 255, .24);
+      --accent: #b026ff;
+      --accent2: #ffd700;
+      --button-text: #160b2b;
+      --line: #ffd700;
+      --glow: rgba(176, 38, 255, .2);
+      --shadow: 0 18px 55px rgba(0, 0, 0, .28);
+      --input: rgba(8, 4, 16, .45);
+      --grid: rgba(255, 255, 255, .075);
+      --transition: .3s ease;
+    }
+
+    body[data-theme="emerald"] {
+      color-scheme: dark;
+      --bg: #0a0f0d;
+      --bg2: #121c18;
+      --surface: rgba(18, 31, 25, .83);
+      --surface2: rgba(27, 43, 35, .88);
+      --text: #e0e6ed;
+      --muted: #9aaca2;
+      --border: rgba(0, 255, 136, .22);
+      --accent: #00ff88;
+      --accent2: #e0e6ed;
+      --button-text: #07140e;
+      --line: #00ff88;
+      --glow: rgba(0, 255, 136, .16);
+      --input: rgba(3, 10, 7, .48);
+      --grid: rgba(224, 230, 237, .075);
+    }
+
+    body[data-theme="synthwave"] {
+      color-scheme: dark;
+      --bg: #070b1e;
+      --bg2: #0f1736;
+      --surface: rgba(14, 22, 51, .84);
+      --surface2: rgba(21, 31, 69, .86);
+      --text: #eef4ff;
+      --muted: #9ba9c9;
+      --border: rgba(0, 240, 255, .24);
+      --accent: #00f0ff;
+      --accent2: #ff2a85;
+      --button-text: #090e25;
+      --line: #00f0ff;
+      --glow: rgba(255, 42, 133, .19);
+      --input: rgba(4, 8, 26, .5);
+      --grid: rgba(210, 224, 255, .08);
+    }
+
+    body[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f7f8fa;
+      --bg2: #edf0f5;
+      --surface: rgba(255, 255, 255, .92);
+      --surface2: #fff;
+      --text: #1a233a;
+      --muted: #687187;
+      --border: rgba(197, 155, 39, .27);
+      --accent: #c59b27;
+      --accent2: #1a233a;
+      --button-text: #fff;
+      --line: #c59b27;
+      --glow: rgba(197, 155, 39, .12);
+      --shadow: 0 18px 45px rgba(35, 44, 65, .09);
+      --input: #f6f7fa;
+      --grid: rgba(26, 35, 58, .09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 0%, var(--glow), transparent 34rem),
+        radial-gradient(ellipse at 88% 18%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 28rem),
+        linear-gradient(140deg, var(--bg), var(--bg2));
+      transition: background-color var(--transition), color var(--transition);
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .mono, input, .rate-value, .result-value, .market-rate { font-family: "DM Mono", monospace; font-variant-numeric: tabular-nums; }
+    .wrap { width: min(1120px, calc(100% - 36px)); margin-inline: auto; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 22px; padding: 25px 0 34px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: max-content; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px;
+      border: 1px solid var(--border); border-radius: 14px;
+      background: var(--surface); color: var(--accent2);
+      box-shadow: 0 0 24px var(--glow);
+    }
+    .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -.7px; }
+    .brand-name span { color: var(--accent2); }
+    .header-right { display: flex; align-items: center; gap: 23px; }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #37dc9b; box-shadow: 0 0 12px #37dc9b; animation: pulse 1.7s infinite; }
+    @keyframes pulse { 50% { opacity: .45; box-shadow: 0 0 3px #37dc9b; } }
+    .themes { display: flex; align-items: center; gap: 8px; }
+    .theme-btn {
+      position: relative; width: 30px; height: 30px; padding: 0;
+      border: 1px solid var(--border); border-radius: 50%;
+      background: var(--surface); cursor: pointer; transition: transform var(--transition), box-shadow var(--transition);
+    }
+    .theme-btn:hover { transform: translateY(-2px); }
+    .theme-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent); }
+    .theme-btn::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--swatch); }
+    .theme-btn::after {
+      content: attr(data-label); position: absolute; z-index: 5; left: 50%; top: 39px;
+      transform: translate(-50%, -4px); padding: 6px 9px; border-radius: 7px;
+      color: var(--text); background: var(--surface2); border: 1px solid var(--border);
+      font-size: 10px; white-space: nowrap; opacity: 0; pointer-events: none; transition: .2s;
+    }
+    .theme-btn:hover::after, .theme-btn:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+    .theme-btn:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .hero { margin: 5px 0 24px; }
+    .eyebrow { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
+    h1 { margin: 9px 0 8px; font-size: clamp(29px, 5vw, 43px); letter-spacing: -1.9px; line-height: 1.12; }
+    h1 span { color: var(--accent2); }
+    .subhead { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .card {
+      border: 1px solid var(--border); border-radius: 22px; background: var(--surface);
+      box-shadow: var(--shadow); backdrop-filter: blur(18px);
+      transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+    .calculator { padding: 26px; }
+    .fields { display: grid; grid-template-columns: 1fr 54px 1fr; align-items: center; gap: 14px; }
+    .field { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--input); }
+    .field-label { display: block; margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+    .field-row { display: flex; align-items: center; gap: 10px; }
+    .amount {
+      width: 100%; min-width: 0; padding: 0; border: 0; outline: 0;
+      background: transparent; color: var(--text); font-size: clamp(24px, 4vw, 34px); letter-spacing: -1px;
+    }
+    .amount:focus-visible { outline: none; }
+    select {
+      max-width: 53%; padding: 9px 28px 9px 9px; border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); background: var(--surface2); cursor: pointer;
+      font-size: 12px;
+    }
+    select option { background: var(--bg2); color: var(--text); }
+    .result-value { width: 100%; overflow: hidden; color: var(--accent2); font-size: clamp(24px, 4vw, 34px); letter-spacing: -1px; text-overflow: ellipsis; white-space: nowrap; }
+    .swap-wrap { display: grid; place-items: center; }
+    .swap-btn {
+      display: grid; place-items: center; width: 48px; height: 48px;
+      border: 1px solid var(--border); border-radius: 50%; background: var(--accent);
+      color: var(--button-text); cursor: pointer; box-shadow: 0 0 20px var(--glow);
+      transition: transform .45s ease, filter var(--transition);
+    }
+    .swap-btn:hover { filter: brightness(1.14); transform: scale(1.06); }
+    .swap-btn.rotated { transform: rotate(180deg); }
+    .swap-btn svg { width: 21px; height: 21px; }
+    .rate-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; color: var(--muted); font-size: 12px; }
+    .rate-value { color: var(--accent2); }
+    .copy-btn, .refresh-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+      background: var(--surface2); color: var(--text); cursor: pointer; transition: .2s;
+    }
+    .copy-btn:hover, .refresh-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .copy-btn { color: var(--accent2); }
+    .presets { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .presets-label { margin-right: 3px; color: var(--muted); font-size: 12px; }
+    .preset {
+      min-width: 49px; padding: 8px 12px; border: 1px solid var(--border);
+      border-radius: 9px; background: transparent; color: var(--text); cursor: pointer;
+      font: 12px "DM Mono", monospace; transition: .2s;
+    }
+    .preset:hover, .preset.active { border-color: var(--accent); color: var(--accent2); background: var(--glow); }
+
+    .section { margin-top: 31px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+    .section-note { color: var(--muted); font-size: 12px; }
+    .pairs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 11px; }
+    .pair-card {
+      padding: 15px 13px; text-align: left; border: 1px solid var(--border);
+      border-radius: 15px; background: var(--surface); cursor: pointer; transition: .22s;
+    }
+    .pair-card:hover, .pair-card.selected { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 25px var(--glow); }
+    .pair-name { display: block; color: var(--muted); font-size: 11px; }
+    .market-rate { display: block; margin-top: 9px; color: var(--accent2); font-size: 14px; }
+
+    .chart-card { padding: 20px 22px 16px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .chart-pair { color: var(--muted); font-size: 12px; }
+    .periods { display: flex; gap: 5px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--input); }
+    .period-btn { padding: 6px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+    .period-btn.active { background: var(--accent); color: var(--button-text); }
+    .chart-box { position: relative; height: 220px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .chart-tooltip {
+      position: absolute; z-index: 2; display: none; padding: 8px 10px;
+      border: 1px solid var(--border); border-radius: 9px; background: var(--surface2);
+      box-shadow: var(--shadow); color: var(--text); font-size: 11px; pointer-events: none; white-space: nowrap;
+    }
+    .chart-tooltip strong { display: block; margin-top: 4px; color: var(--accent2); font: 12px "DM Mono", monospace; }
+    .chart-caption { margin-top: 7px; color: var(--muted); font-size: 11px; }
+
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 28px 0 32px; color: var(--muted); font-size: 11px; }
+    footer p { max-width: 690px; margin: 0; line-height: 1.6; }
+    .toast {
+      position: fixed; z-index: 10; right: 22px; bottom: 22px; padding: 12px 17px;
+      border: 1px solid var(--border); border-radius: 12px; background: var(--surface2);
+      color: var(--text); box-shadow: var(--shadow); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: .25s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .loading { color: var(--muted); }
+
+    @media (max-width: 760px) {
+      .pairs { grid-template-columns: repeat(3, 1fr); }
+      header { padding-bottom: 28px; }
+      .header-right { gap: 13px; }
+      .status { font-size: 0; gap: 0; }
+      .status-dot { width: 9px; height: 9px; }
+      .calculator { padding: 19px; }
+    }
+    @media (max-width: 520px) {
+      .wrap { width: min(100% - 24px, 1120px); }
+      header { align-items: flex-start; gap: 12px; padding: 18px 0 25px; }
+      .brand-mark { width: 37px; height: 37px; }
+      .brand-name { font-size: 17px; }
+      .header-right { align-items: flex-end; flex-direction: column-reverse; gap: 10px; }
+      .themes { gap: 6px; }
+      .theme-btn { width: 26px; height: 26px; }
+      .theme-btn::before { inset: 5px; }
+      .hero { margin-top: 0; }
+      .subhead { font-size: 13px; }
+      .fields { grid-template-columns: 1fr; gap: 10px; }
+      .swap-wrap { height: 38px; }
+      .swap-btn { width: 40px; height: 40px; transform: rotate(90deg); }
+      .swap-btn:hover { transform: rotate(90deg) scale(1.06); }
+      .swap-btn.rotated { transform: rotate(270deg); }
+      .field { padding: 14px; }
+      .rate-row { align-items: flex-start; flex-direction: column; }
+      .section-head { align-items: flex-start; flex-direction: column; }
+      .pairs { grid-template-columns: repeat(2, 1fr); }
+      .chart-card { padding: 16px 13px 13px; }
+      .chart-box { height: 190px; }
+      footer { align-items: flex-start; flex-direction: column; }
+      .refresh-btn { width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#" aria-label="AurumSwap — главная" style="text-decoration:none;color:inherit">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M7.5 10h8.8l-2.2-2.2M16.5 14H7.7l2.2 2.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Aurum<span>Swap</span></span>
+      </a>
+
+      <div class="header-right">
+        <div class="status" title="Курсы обновляются автоматически"><span class="status-dot"></span><span id="statusText">Курсы актуальны</span></div>
+        <div class="themes" role="group" aria-label="Цветовая тема">
+          <button class="theme-btn" data-theme-choice="aurum" data-label="Золотой неон" style="--swatch:linear-gradient(135deg,#b026ff 50%,#ffd700 50%)" aria-label="Золотой неон" aria-pressed="true"></button>
+          <button class="theme-btn" data-theme-choice="emerald" data-label="Кибер-изумруд" style="--swatch:linear-gradient(135deg,#00ff88 50%,#e0e6ed 50%)" aria-label="Кибер-изумруд" aria-pressed="false"></button>
+          <button class="theme-btn" data-theme-choice="synthwave" data-label="Synthwave" style="--swatch:linear-gradient(135deg,#00f0ff 50%,#ff2a85 50%)" aria-label="Synthwave" aria-pressed="false"></button>
+          <button class="theme-btn" data-theme-choice="light" data-label="Премиум-банкинг" style="--swatch:linear-gradient(135deg,#f7f8fa 50%,#c59b27 50%)" aria-label="Премиум-банкинг" aria-pressed="false"></button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow">Обмен валют · просто и быстро</div>
+        <h1>Ваши деньги. <span>Новый курс.</span></h1>
+        <p class="subhead">Конвертируйте валюты и следите за динамикой рынка.</p>
+      </section>
+
+      <section class="card calculator" aria-label="Конвертер валют">
+        <div class="fields">
+          <div class="field">
+            <label class="field-label" for="amount">У меня есть</label>
+            <div class="field-row">
+              <input class="amount mono" id="amount" type="number" min="0" step="any" value="1" inputmode="decimal" aria-label="Сумма для обмена">
+              <select id="fromCurrency" aria-label="Исходная валюта"></select>
+            </div>
+          </div>
+
+          <div class="swap-wrap">
+            <button class="swap-btn" id="swapBtn" aria-label="Поменять валюты местами" title="Поменять валюты местами">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 8h15l-4-4M20 16H5l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="toCurrency">Я получу</label>
+            <div class="field-row">
+              <output class="result-value" id="result">—</output>
+              <select id="toCurrency" aria-label="Целевая валюта"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="rate-row">
+          <div>
+            <span id="directRate" class="rate-value">Загрузка курса…</span>
+            <span aria-hidden="true">　·　</span>
+            <span id="reverseRate"></span>
+          </div>
+          <button class="copy-btn" id="copyBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.7"/></svg>
+            Скопировать результат
+          </button>
+        </div>
+
+        <div class="presets" aria-label="Быстрый выбор суммы">
+          <span class="presets-label">Быстрая сумма:</span>
+          <button class="preset" data-amount="1">1</button>
+          <button class="preset" data-amount="10">10</button>
+          <button class="preset" data-amount="100">100</button>
+          <button class="preset" data-amount="500">500</button>
+          <button class="preset" data-amount="1000">1 000</button>
+          <button class="preset" data-amount="5000">5 000</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><h2>Популярные курсы</h2><div class="section-note">Нажмите на пару, чтобы выбрать её в конвертере</div></div>
+        </div>
+        <div class="pairs" id="popularPairs"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><h2>Динамика курса</h2><div class="section-note">Исторический график на основе текущего курса</div></div>
+          <div class="chart-pair mono" id="chartPair">USD / RUB</div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head">
+            <span class="section-note">Изменение стоимости</span>
+            <div class="periods" role="group" aria-label="Период графика">
+              <button class="period-btn active" data-days="7">7 дней</button>
+              <button class="period-btn" data-days="30">30 дней</button>
+            </div>
+          </div>
+          <div class="chart-box" id="chartBox">
+            <canvas id="chart" aria-label="График изменения курса"></canvas>
+            <div class="chart-tooltip" id="chartTooltip"></div>
+          </div>
+          <div class="chart-caption">Условная историческая динамика для визуального ознакомления.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Курсы и расчёты носят информационный характер и могут отличаться от условий банков и платёжных сервисов. USDT отображается ориентировочно, как отдельная валюта.</p>
+      <button class="refresh-btn" id="refreshBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 9a7 7 0 0 1 12-2L20 12M4 12l2.4 5a7 7 0 0 0 12-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Обновить курсы вручную
+      </button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Скопировано!</div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const currencies = [
+        { code: "RUB", flag: "🇷🇺", name: "Российский рубль" },
+        { code: "USD", flag: "🇺🇸", name: "Доллар США" },
+        { code: "EUR", flag: "🇪🇺", name: "Евро" },
+        { code: "CNY", flag: "🇨🇳", name: "Китайский юань" },
+        { code: "GBP", flag: "🇬🇧", name: "Фунт стерлингов" },
+        { code: "JPY", flag: "🇯🇵", name: "Японская иена" },
+        { code: "KZT", flag: "🇰🇿", name: "Казахстанский тенге" },
+        { code: "BYN", flag: "🇧🇾", name: "Белорусский рубль" },
+        { code: "TRY", flag: "🇹🇷", name: "Турецкая лира" },
+        { code: "AED", flag: "🇦🇪", name: "Дирхам ОАЭ" },
+        { code: "USDT", flag: "₮", name: "Tether" }
+      ];
+
+      // Значения курса каждой валюты относительно RUB.
+      const fallbackRub = {
+        RUB: 1, USD: 83, EUR: 90.5, CNY: 11.5, GBP: 105,
+        JPY: 0.55, KZT: 0.17, BYN: 25.5, TRY: 2.4, AED: 22.6, USDT: 83.1
+      };
+
+      const state = {
+        rubPerUnit: { ...fallbackRub },
+        period: 7,
+        usingFallback: true,
+        selectedPair: ["USD", "RUB"]
+      };
+
+      const $ = id => document.getElementById(id);
+      const amountEl = $("amount");
+      const fromEl = $("fromCurrency");
+      const toEl = $("toCurrency");
+      const resultEl = $("result");
+      const canvas = $("chart");
+      const ctx = canvas.getContext("2d");
+
+      function fillSelect(select) {
+        select.innerHTML = currencies.map(c =>
+          `<option value="${c.code}">${c.flag} ${c.code} — ${c.name}</option>`
+        ).join("");
+      }
+      fillSelect(fromEl);
+      fillSelect(toEl);
+      fromEl.value = "USD";
+      toEl.value = "RUB";
+
+      function fmt(value, maximum = 4) {
+        if (!Number.isFinite(value)) return "—";
+        return new Intl.NumberFormat("ru-RU", {
+          maximumFractionDigits: maximum,
+          minimumFractionDigits: 0
+        }).format(value);
+      }
+
+      function rate(from, to) {
+        const fromRub = state.rubPerUnit[from];
+        const toRub = state.rubPerUnit[to];
+        if (!fromRub || !toRub) return NaN;
+        return fromRub / toRub;
+      }
+
+      function updateCalculator() {
+        const from = fromEl.value;
+        const to = toEl.value;
+        const amount = Math.max(0, Number(amountEl.value) || 0);
+        const exchangeRate = rate(from, to);
+        const converted = amount * exchangeRate;
+
+        resultEl.textContent = fmt(converted, 4);
+        $("directRate").textContent = `1 ${from} = ${fmt(exchangeRate, 6)} ${to}`;
+        $("reverseRate").textContent = `1 ${to} = ${fmt(1 / exchangeRate, 6)} ${from}`;
+        $("chartPair").textContent = `${from} / ${to}`;
+
+        state.selectedPair = [from, to];
+        renderPopularPairs();
+        drawChart();
+      }
+
+      const popular = ["USD", "EUR", "CNY", "GBP", "TRY", "USDT"];
+      function renderPopularPairs() {
+        const target = $("popularPairs");
+        target.innerHTML = popular.map(code => {
+          const value = rate(code, "RUB");
+          const isSelected = fromEl.value === code && toEl.value === "RUB";
+          return `<button class="pair-card${isSelected ? " selected" : ""}" data-from="${code}" data-to="RUB">
+            <span class="pair-name">${code} → RUB</span>
+            <span class="market-rate">${fmt(value, 4)} ₽</span>
+          </button>`;
+        }).join("");
+
+        target.querySelectorAll(".pair-card").forEach(button => {
+          button.addEventListener("click", () => {
+            fromEl.value = button.dataset.from;
+            toEl.value = button.dataset.to;
+            updateCalculator();
+          });
+        });
+      }
+
+      function getCss(name) {
+        return getComputedStyle(document.body).getPropertyValue(name).trim();
+      }
+
+      function drawChart() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const w = rect.width, h = rect.height;
+        const pad = { l: 12, r: 12, t: 17, b: 27 };
+        const innerW = w - pad.l - pad.r;
+        const innerH = h - pad.t - pad.b;
+        const currentRate = rate(fromEl.value, toEl.value);
+
+        if (!Number.isFinite(currentRate) || currentRate <= 0) return;
+
+        // Синтетическая история — API предоставляет только текущие курсы.
+        const count = state.period;
+        const seed = [...(fromEl.value + toEl.value)].reduce((a, c) => a + c.charCodeAt(0), 0);
+        let random = seed || 1;
+        const rand = () => { random = (random * 16807) % 2147483647; return random / 2147483647; };
+        let walk = 0;
+        const values = Array.from({ length: count }, (_, i) => {
+          walk = walk * 0.55 + (rand() - 0.49) * 0.012;
+          return currentRate * (1 + walk + (i - count + 1) * 0.0008);
+        });
+        values[count - 1] = currentRate;
+
+        const min = Math.min(...values), max = Math.max(...values);
+        const spread = max - min || currentRate * 0.01;
+        const low = min - spread * .22, high = max + spread * .22;
+        const x = i => pad.l + (i / Math.max(1, count - 1)) * innerW;
+        const y = value => pad.t + (1 - (value - low) / (high - low)) * innerH;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = getCss("--grid");
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          const gy = pad.t + (innerH / 3) * i;
+          ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+        }
+
+        const lineColor = getCss("--line");
+        const gradient = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
+        gradient.addColorStop(0, lineColor + "45");
+        gradient.addColorStop(1, lineColor + "00");
+
+        ctx.beginPath();
+        values.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+        ctx.lineTo(x(count - 1), h - pad.b);
+        ctx.lineTo(x(0), h - pad.b);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        ctx.beginPath();
+        values.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.shadowColor = lineColor;
+        ctx.shadowBlur = 9;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = getCss("--muted");
+        ctx.font = '10px "DM Mono", monospace';
+        ctx.textAlign = "left";
+        ctx.fillText(`${state.period} дней назад`, pad.l, h - 7);
+        ctx.textAlign = "right";
+        ctx.fillText("сегодня", w - pad.r, h - 7);
+
+        canvas._points = values.map((v, i) => ({ x: x(i), y: y(v), value: v, index: i }));
+      }
+
+      function showToast(message) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      async function refreshRates() {
+        const status = $("statusText");
+        status.textContent = "Обновление…";
+        $("refreshBtn").disabled = true;
+        try {
+          const response = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
+          if (!response.ok) throw new Error("Не удалось получить курсы");
+          const data = await response.json();
+          if (data.result !== "success" || !data.rates || !data.rates.RUB) throw new Error("Некорректный ответ API");
+
+          const usdToRub = data.rates.RUB;
+          const next = { RUB: 1 };
+          for (const currency of currencies) {
+            if (currency.code === "RUB") continue;
+            if (currency.code === "USDT") {
+              // USDT — не фиатная валюта в этом API; оставляем резервную оценку.
+              next.USDT = fallbackRub.USDT;
+            } else {
+              const usdToCurrency = data.rates[currency.code];
+              next[currency.code] = usdToCurrency ? usdToRub / usdToCurrency : fallbackRub[currency.code];
+            }
+          }
+          state.rubPerUnit = { ...fallbackRub, ...next };
+          state.usingFallback = false;
+          status.textContent = "Курсы актуальны";
+        } catch (error) {
+          state.rubPerUnit = { ...fallbackRub };
+          state.usingFallback = true;
+          status.textContent = "Резервные курсы";
+        } finally {
+          $("refreshBtn").disabled = false;
+          updateCalculator();
+        }
+      }
+
+      document.querySelectorAll(".theme-btn").forEach(button => {
+        button.addEventListener("click", () => setTheme(button.dataset.themeChoice));
+      });
+
+      function setTheme(theme) {
+        const valid = ["aurum", "emerald", "synthwave", "light"];
+        if (!valid.includes(theme)) theme = "aurum";
+        document.body.dataset.theme = theme === "aurum" ? "" : theme;
+        document.querySelectorAll(".theme-btn").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+        });
+        try { localStorage.setItem("aurumswap-theme", theme); } catch (_) {}
+        requestAnimationFrame(drawChart);
+      }
+
+      try {
+        const savedTheme = localStorage.getItem("aurumswap-theme");
+        if (savedTheme) setTheme(savedTheme);
+        else document.body.dataset.theme = "";
+      } catch (_) {
+        document.body.dataset.theme = "";
+      }
+
+      amountEl.addEventListener("input", updateCalculator);
+      fromEl.addEventListener("change", updateCalculator);
+      toEl.addEventListener("change", updateCalculator);
+
+      $("swapBtn").addEventListener("click", () => {
+        const oldFrom = fromEl.value;
+        fromEl.value = toEl.value;
+        toEl.value = oldFrom;
+        $("swapBtn").classList.toggle("rotated");
+        updateCalculator();
+      });
+
+      document.querySelectorAll(".preset").forEach(button => {
+        button.addEventListener("click", () => {
+          amountEl.value = button.dataset.amount;
+          document.querySelectorAll(".preset").forEach(p => p.classList.toggle("active", p === button));
+          updateCalculator();
+        });
+      });
+
+      document.querySelectorAll(".period-btn").forEach(button => {
+        button.addEventListener("click", () => {
+          state.period = Number(button.dataset.days);
+          document.querySelectorAll(".period-btn").forEach(p => p.classList.toggle("active", p === button));
+          drawChart();
+        });
+      });
+
+      $("copyBtn").addEventListener("click", async () => {
+        const text = resultEl.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Скопировано!");
+        } catch (_) {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.style.position = "fixed";
+          temp.style.opacity = "0";
+          document.body.appendChild(temp);
+          temp.select();
+          const copied = document.execCommand("copy");
+          temp.remove();
+          showToast(copied ? "Скопировано!" : "Не удалось скопировать");
+        }
+      });
+
+      $("refreshBtn").addEventListener("click", refreshRates);
+
+      canvas.addEventListener("mousemove", event => {
+        const points = canvas._points;
+        if (!points) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = event.clientX - rect.left;
+        let nearest = points[0];
+        for (const point of points) if (Math.abs(point.x - mx) < Math.abs(nearest.x - mx)) nearest = point;
+
+        const date = new Date();
+        date.setDate(date.getDate() - (state.period - 1 - nearest.index));
+        const dateText = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(date);
+        const tooltip = $("chartTooltip");
+        tooltip.innerHTML = `${dateText}<strong>${fmt(nearest.value, 6)} ${toEl.value}</strong>`;
+        tooltip.style.display = "block";
+        tooltip.style.left = `${Math.min(Math.max(0, nearest.x + 10), rect.width - 130)}px`;
+        tooltip.style.top = `${Math.max(0, nearest.y - 42)}px`;
+      });
+      canvas.addEventListener("mouseleave", () => $("chartTooltip").style.display = "none");
+
+      window.addEventListener("resize", drawChart);
+      if ("ResizeObserver" in window) new ResizeObserver(drawChart).observe($("chartBox"));
+
+      renderPopularPairs();
+      updateCalculator();
+      refreshRates();
+    })();
+  </script>
+</body>
+</html>
